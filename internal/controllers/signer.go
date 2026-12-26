@@ -50,7 +50,7 @@ type HealthChecker interface {
 type HealthCheckerBuilder func(*omegaissuerapi.IssuerSpec, map[string][]byte) (HealthChecker, error)
 
 type Signer interface {
-	Sign([]byte) ([]byte, error)
+	Sign(context.Context, []byte) ([]byte, error)
 }
 
 type SignerBuilder func(*omegaissuerapi.IssuerSpec, map[string][]byte) (Signer, error)
@@ -189,7 +189,7 @@ func (o *Issuer) Sign(ctx context.Context, cr signer.CertificateRequestObject, i
 		return signer.PEMBundle{}, fmt.Errorf("%w: %v", errSignerBuilder, err)
 	}
 
-	signed, err := signerObj.Sign(certDetails.CSR)
+	signed, err := signerObj.Sign(ctx, certDetails.CSR)
 	if err != nil {
 		return signer.PEMBundle{}, fmt.Errorf("%w: %v", errSignerSign, err)
 	}

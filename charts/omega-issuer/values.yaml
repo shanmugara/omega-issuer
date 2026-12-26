@@ -1,3 +1,6 @@
+# Fixed resource names. Without this, release "omega-issuer" plus the chart name makes
+# the metrics Service name longer than the 63 characters Kubernetes allows.
+fullnameOverride: omega-issuer
 controllerManager:
   manager:
     args:
@@ -13,7 +16,7 @@ controllerManager:
       spiffeEndpointSocket: unix:///var/run/secrets/workload-spiffe-uds/socket
     image:
       repository: docker.io/shanmugara/omega-issuer
-      tag: v0.0.2
+      tag: ""
     resources:
       limits:
         cpu: 500m

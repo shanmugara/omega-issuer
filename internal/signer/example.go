@@ -17,6 +17,7 @@ limitations under the License.
 package signer
 
 import (
+	"context"
 	"time"
 
 	omegaissuerapi "github.com/cert-manager/sample-external-issuer/api/v1alpha1"
@@ -90,7 +91,7 @@ YcXl/jdU/2nHdY6r7m6xIapxs0hdDMF/lML2SszUIukZw73NJp3x7L9enCY=
 	duration = time.Hour * 24 * 365
 )
 
-func (o *exampleSigner) Sign(certTemplate []byte) ([]byte, error) {
+func (o *exampleSigner) Sign(_ context.Context, certTemplate []byte) ([]byte, error) {
 	//key, err := parseKey(keyPEM)
 	//if err != nil {
 	//	return nil, err

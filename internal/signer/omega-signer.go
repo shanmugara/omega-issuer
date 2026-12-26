@@ -11,12 +11,10 @@ import (
 
 	omegaissuerapi "github.com/cert-manager/sample-external-issuer/api/v1alpha1"
 	"github.com/cert-manager/sample-external-issuer/internal/controllers"
-	"github.com/shanmugara/spireauthlib"
-	"github.com/sirupsen/logrus"
 )
 
 func OmegaSignerFromIssuerAndSecretData(s *omegaissuerapi.IssuerSpec, b map[string][]byte) (controllers.Signer, error) {
-	return &omegaSigner{spec: s}, nil
+	return &omegaSigner{spec: s, clients: spireClients}, nil
 }
 
 func OmegaSignerHealthCheckerFromIssuerAndSecretData(s *omegaissuerapi.IssuerSpec, b map[string][]byte) (controllers.HealthChecker, error) {
@@ -24,14 +22,15 @@ func OmegaSignerHealthCheckerFromIssuerAndSecretData(s *omegaissuerapi.IssuerSpe
 }
 
 type omegaSigner struct {
-	spec *omegaissuerapi.IssuerSpec
+	spec    *omegaissuerapi.IssuerSpec
+	clients *clientProvider
 }
 
 func (o *omegaSigner) Check() error {
 	return nil
 }
 
-func (o *omegaSigner) Sign(csr []byte) ([]byte, error) {
+func (o *omegaSigner) Sign(ctx context.Context, csr []byte) ([]byte, error) {
 	// payload structure expected by the signing API
 	type payload struct {
 		CSRpem string `json:"csrpem,omitempty"`
@@ -61,14 +60,17 @@ func (o *omegaSigner) Sign(csr []byte) ([]byte, error) {
 		return nil, fmt.Errorf("failed to marshal request JSON: %w", err)
 	}
 
-	ctx := context.Background()
 	// use spire svid auth
-	cauth := spireauthlib.ClientAuth{Logger: logrus.New()}
-	tlsClient, err := cauth.GetTlsClient(ctx)
+	tlsClient, err := o.clients.get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize tls client: %w", err)
 	}
-	req, err := http.NewRequest("POST", o.spec.URL, bytes.NewReader(jsonData))
+
+	// Covers connecting, sending and reading the whole response
+	ctx, cancel := context.WithTimeout(ctx, o.clients.requestTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.spec.URL, bytes.NewReader(jsonData))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
